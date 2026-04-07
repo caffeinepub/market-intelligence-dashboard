@@ -1,0 +1,74 @@
+@font-face {
+  font-family: "GeneralSans";
+  src: url("/assets/fonts/GeneralSans.woff2") format("woff2");
+  font-weight: 200 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "GeistMono";
+  src: url("/assets/fonts/GeistMono.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 216 25% 6%;
+    --foreground: 210 30% 94%;
+    --card: 216 28% 13%;
+    --card-foreground: 210 30% 94%;
+    --popover: 216 28% 11%;
+    --popover-foreground: 210 30% 94%;
+    --primary: 214 100% 60%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 216 20% 18%;
+    --secondary-foreground: 210 20% 70%;
+    --muted: 216 20% 16%;
+    --muted-foreground: 210 15% 60%;
+    --accent: 216 20% 20%;
+    --accent-foreground: 210 30% 90%;
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 216 18% 22%;
+    --input: 216 22% 14%;
+    --ring: 214 100% 60%;
+    --success: 142 71% 45%;
+    --warning: 38 92% 62%;
+    --radius: 0.75rem;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  html,
+  body {
+    @apply bg-[#0B0F14] text-[#E7EEF6];
+    font-family: "GeneralSans", system-ui, sans-serif;
+  }
+  body {
+    @apply antialiased;
+  }
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+::-webkit-scrollbar-track {
+  background: #0e1622;
+}
+::-webkit-scrollbar-thumb {
+  background: #273241;
+  border-radius: 2px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #3b4d60;
+}
