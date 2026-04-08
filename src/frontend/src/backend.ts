@@ -181,6 +181,7 @@ export enum TrendDirection {
     flat = "flat"
 }
 export interface backendInterface {
+    clearAllReports(): Promise<void>;
     deleteReport(id: bigint): Promise<boolean>;
     getAllMacroSignals(): Promise<Array<MacroSignalWithTimestamp>>;
     getAllReports(): Promise<Array<DailyReport>>;
@@ -194,6 +195,20 @@ export interface backendInterface {
 import type { CapAllocationTheme as _CapAllocationTheme, Classification as _Classification, DailyReport as _DailyReport, DailyReportInput as _DailyReportInput, InvestmentRating as _InvestmentRating, KeyDataPoint as _KeyDataPoint, MacroCategory as _MacroCategory, MacroSignal as _MacroSignal, MacroSignalWithTimestamp as _MacroSignalWithTimestamp, Rating as _Rating, ScenarioProbabilities as _ScenarioProbabilities, SectorRating as _SectorRating, StockIdea as _StockIdea, TrendDirection as _TrendDirection } from "./declarations/backend.did.d.ts";
 export class Backend implements backendInterface {
     constructor(private actor: ActorSubclass<_SERVICE>, private _uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, private _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, private processError?: (error: unknown) => never){}
+    async clearAllReports(): Promise<void> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.clearAllReports();
+                return result;
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.clearAllReports();
+            return result;
+        }
+    }
     async deleteReport(arg0: bigint): Promise<boolean> {
         if (this.processError) {
             try {

@@ -99,6 +99,7 @@ export enum TrendDirection {
     flat = "flat"
 }
 export interface backendInterface {
+    clearAllReports(): Promise<void>;
     deleteReport(id: bigint): Promise<boolean>;
     getAllMacroSignals(): Promise<Array<MacroSignalWithTimestamp>>;
     getAllReports(): Promise<Array<DailyReport>>;

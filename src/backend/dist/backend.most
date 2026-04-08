@@ -1,0 +1,112 @@
+// Version: 3.0.0
+type CapAllocationTheme__102564833 =
+  {
+    allocationRating : Rating__372859385;
+    durationRating : Rating__372859385;
+    earningsRating : Rating__372859385;
+    riskRating : Rating__372859385;
+    theme : Text
+  };
+type CapAllocationTheme__687850442 =
+  {
+    allocationRating : Rating__201141064;
+    durationRating : Rating__201141064;
+    earningsRating : Rating__201141064;
+    riskRating : Rating__201141064;
+    theme : Text
+  };
+type Classification__1034446792 = {#highRisk; #moderate; #neutral; #strong};
+type Classification__499006830 = {#highRisk; #moderate; #neutral; #strong};
+type DailyReport__1064104879 =
+  {
+    capThemes : [CapAllocationTheme__102564833];
+    id : Nat;
+    keyDataPoints : [KeyDataPoint__124369974];
+    macroSignals : [MacroSignal__951758512];
+    rawText : Text;
+    scenarioProbs : ScenarioProbabilities__848395778;
+    sectorRatings : [SectorRating__18032876];
+    stockIdeas : [StockIdea__252434120];
+    timestamp : Int
+  };
+type DailyReport__762894479 =
+  {
+    capThemes : [CapAllocationTheme__687850442];
+    id : Nat;
+    keyDataPoints : [KeyDataPoint__450613500];
+    macroSignals : [MacroSignal__22721282];
+    rawText : Text;
+    scenarioProbs : ScenarioProbabilities__809916478;
+    sectorRatings : [SectorRating__957262543];
+    stockIdeas : [StockIdea__249672391];
+    timestamp : Int
+  };
+type InvestmentRating__1029045481 = {#buy; #hold; #sell};
+type InvestmentRating__682080871 = {#buy; #hold; #sell};
+type KeyDataPoint__124369974 = {key : Text; value : Text};
+type KeyDataPoint__450613500 = {key : Text; value : Text};
+type List__415060402<T> = List__790383201<T>;
+type List__790383201<T> =
+  {
+    var blockIndex : Nat__490723111;
+    var blocks : [var [var ?T]];
+    var elementIndex : Nat__490723111
+  };
+type MacroCategory__671740657 =
+  {#cost; #credit; #demand; #domestic; #geo; #regulatory; #tech};
+type MacroCategory__99129211 =
+  {#cost; #credit; #demand; #domestic; #geo; #regulatory; #tech};
+type MacroSignal__22721282 =
+  {category : MacroCategory__671740657; detail : Text; impact : Text};
+type MacroSignal__951758512 =
+  {category : MacroCategory__99129211; detail : Text; impact : Text};
+type Nat__490723111 = Nat__920180692;
+type Nat__920180692 = Nat;
+type Rating__201141064 = {#negative; #neutral; #positive};
+type Rating__372859385 = {#negative; #neutral; #positive};
+type ScenarioProbabilities__809916478 = {base : Nat; bear : Nat; bull : Nat};
+type ScenarioProbabilities__848395778 = {base : Nat; bear : Nat; bull : Nat};
+type SectorRating__18032876 =
+  {
+    classification : Classification__1034446792;
+    score : Nat;
+    sector : Text;
+    trend : TrendDirection__613569276
+  };
+type SectorRating__957262543 =
+  {
+    classification : Classification__499006830;
+    score : Nat;
+    sector : Text;
+    trend : TrendDirection__265433910
+  };
+type StockIdea__249672391 =
+  {
+    company : Text;
+    rating : InvestmentRating__1029045481;
+    score : Nat;
+    targetPrice : Float;
+    ticker : Text
+  };
+type StockIdea__252434120 =
+  {
+    company : Text;
+    rating : InvestmentRating__682080871;
+    score : Nat;
+    targetPrice : Float;
+    ticker : Text
+  };
+type TrendDirection__265433910 = {#down; #flat; #up};
+type TrendDirection__613569276 = {#down; #flat; #up};
+actor ({
+  in var nextReportId : Nat;
+  in reports : List__415060402<DailyReport__762894479>
+}, {
+  stable var nextReportId : Nat;
+  stable reports :
+    {
+      var blockIndex : Nat__490723111;
+      var blocks : [var [var ?DailyReport__1064104879]];
+      var elementIndex : Nat__490723111
+    }
+}) ;

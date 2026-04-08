@@ -1,7 +1,22 @@
-import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ChevronDown, ChevronRight, ChevronUp, Loader2 } from "lucide-react";
+import {
+  ChevronDown,
+  ChevronRight,
+  ChevronUp,
+  Loader2,
+  Trash2,
+} from "lucide-react";
 import { useEffect, useState } from "react";
+import { toast } from "sonner";
 import { Classification, InvestmentRating, MacroCategory } from "../backend";
 import type {
   DailyReport,
@@ -10,6 +25,12 @@ import type {
   StockIdea,
 } from "../backend";
 import { backend } from "../backend-client";
+
+// Cast backend to access clearAllReports which exists on the actor but may not
+// yet be reflected in the generated interface typings.
+const backendExt = backend as unknown as {
+  clearAllReports(): Promise<void>;
+};
 
 function formatTs(ts: bigint) {
   return new Date(Number(ts) / 1_000_000).toLocaleDateString("en-IN", {
@@ -739,19 +760,31 @@ function getQuarterlyAnalysisPoints(
 export function Reports() {
   const [reports, setReports] = useState<DailyReport[]>([]);
   const [loading, setLoading] = useState(true);
+  const [clearing, setClearing] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
 
   useEffect(() => {
-    (async () => {
-      try {
-        const all = await backend.getAllReports();
-        setReports(all);
-      } catch (e) {
-        console.error(e);
-      } finally {
-        setLoading(false);
-      }
-    })();
+    backend
+      .getAllReports()
+      .then((all) => setReports(all))
+      .catch(console.error)
+      .finally(() => setLoading(false));
   }, []);
+
+  async function handleClearAll() {
+    setClearing(true);
+    try {
+      await backendExt.clearAllReports();
+      setReports([]);
+      setConfirmOpen(false);
+      toast.success("All reports cleared successfully.");
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : "Unknown error occurred.";
+      toast.error(`Failed to clear reports: ${msg}`);
+    } finally {
+      setClearing(false);
+    }
+  }
 
   if (loading)
     return (
@@ -769,25 +802,105 @@ export function Reports() {
 
   return (
     <div className="p-5">
-      <Tabs defaultValue="monthly">
-        <TabsList
-          style={{ background: "#151D27", border: "1px solid #273241" }}
+      {/* ── Confirm Clear Dialog ──────────────────────────────────────── */}
+      <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
+        <DialogContent
+          style={{ background: "#151D27", border: "1px solid #3B3040" }}
+          className="sm:max-w-md"
         >
-          <TabsTrigger
-            value="monthly"
-            className="text-xs"
-            data-ocid="reports.monthly.tab"
+          <DialogHeader>
+            <DialogTitle className="text-[#E7EEF6] flex items-center gap-2">
+              <Trash2 size={18} className="text-[#EF4444]" />
+              Clear All Reports
+            </DialogTitle>
+            <DialogDescription className="text-[#9AA6B2] text-sm pt-1">
+              Are you sure you want to delete{" "}
+              <span className="font-bold text-[#EF4444]">ALL</span> saved
+              reports? This action{" "}
+              <span className="font-bold text-[#E7EEF6]">cannot be undone</span>{" "}
+              and all historical data will be permanently lost.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button
+              variant="outline"
+              onClick={() => setConfirmOpen(false)}
+              disabled={clearing}
+              className="text-xs"
+              style={{
+                background: "transparent",
+                borderColor: "#273241",
+                color: "#9AA6B2",
+              }}
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={handleClearAll}
+              disabled={clearing}
+              data-ocid="reports.clear_all.confirm_btn"
+              className="text-xs font-bold"
+              style={{
+                background: "#EF444420",
+                border: "1px solid #EF444460",
+                color: "#EF4444",
+              }}
+            >
+              {clearing ? (
+                <>
+                  <Loader2 size={13} className="animate-spin mr-1.5" />
+                  Clearing…
+                </>
+              ) : (
+                <>
+                  <Trash2 size={13} className="mr-1.5" />
+                  Yes, Delete All
+                </>
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Tabs defaultValue="monthly">
+        <div className="flex items-center justify-between mb-1">
+          <TabsList
+            style={{ background: "#151D27", border: "1px solid #273241" }}
           >
-            Monthly Reports
-          </TabsTrigger>
-          <TabsTrigger
-            value="quarterly"
-            className="text-xs"
-            data-ocid="reports.quarterly.tab"
-          >
-            Quarterly Summary
-          </TabsTrigger>
-        </TabsList>
+            <TabsTrigger
+              value="monthly"
+              className="text-xs"
+              data-ocid="reports.monthly.tab"
+            >
+              Monthly Reports
+            </TabsTrigger>
+            <TabsTrigger
+              value="quarterly"
+              className="text-xs"
+              data-ocid="reports.quarterly.tab"
+            >
+              Quarterly Summary
+            </TabsTrigger>
+          </TabsList>
+
+          {reports.length > 0 && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setConfirmOpen(true)}
+              data-ocid="reports.clear_all.btn"
+              className="text-[11px] font-bold uppercase tracking-wide h-8 px-3"
+              style={{
+                background: "#EF444415",
+                border: "1px solid #EF444440",
+                color: "#EF4444",
+              }}
+            >
+              <Trash2 size={12} className="mr-1.5" />
+              Clear All
+            </Button>
+          )}
+        </div>
 
         {/* ── Monthly Tab ──────────────────────────────────────────── */}
         <TabsContent value="monthly" className="mt-4">

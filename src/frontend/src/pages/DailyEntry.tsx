@@ -67,8 +67,19 @@ export function DailyEntry() {
       toast.error("Please paste some market analysis text first.");
       return;
     }
-    const result = parseMarketText(text);
-    setParsed(result);
+    try {
+      const result = parseMarketText(text);
+      setParsed(result);
+    } catch (e) {
+      console.error("[parseMarketText] error:", e);
+      const message =
+        e instanceof Error
+          ? e.message
+          : typeof e === "string"
+            ? e
+            : "Parse error — check console.";
+      toast.error(`Parse failed: ${message}`, { duration: 8000 });
+    }
   };
 
   const handleSubmit = async () => {
@@ -87,8 +98,14 @@ export function DailyEntry() {
         setSuccess(false);
       }, 1500);
     } catch (e) {
-      console.error(e);
-      toast.error("Failed to submit report. Please try again.");
+      console.error("[submitReport] error:", e);
+      const message =
+        e instanceof Error
+          ? e.message
+          : typeof e === "string"
+            ? e
+            : "Unknown error — check the browser console for details.";
+      toast.error(`Submit failed: ${message}`, { duration: 8000 });
     } finally {
       setSubmitting(false);
     }
@@ -133,6 +150,7 @@ export function DailyEntry() {
           }}
           placeholder={PLACEHOLDER}
           className="min-h-[240px] font-mono text-xs resize-y"
+          data-ocid="market-text-input"
           style={{
             background: "#0E1622",
             border: "1px solid #273241",
@@ -146,6 +164,7 @@ export function DailyEntry() {
             onClick={handleParse}
             variant="outline"
             className="text-sm"
+            data-ocid="parse-btn"
             style={{
               borderColor: "#3B82F6",
               color: "#3B82F6",
@@ -160,6 +179,7 @@ export function DailyEntry() {
               onClick={handleSubmit}
               disabled={submitting || success}
               className="text-sm"
+              data-ocid="submit-report-btn"
               style={{
                 background: success ? "#22C55E" : "#3B82F6",
                 color: "#fff",

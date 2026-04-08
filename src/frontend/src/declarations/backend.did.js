@@ -101,6 +101,7 @@ export const DailyReportInput = IDL.Record({
 });
 
 export const idlService = IDL.Service({
+  'clearAllReports' : IDL.Func([], [], []),
   'deleteReport' : IDL.Func([IDL.Nat], [IDL.Bool], []),
   'getAllMacroSignals' : IDL.Func(
       [],
@@ -209,6 +210,7 @@ export const idlFactory = ({ IDL }) => {
   });
   
   return IDL.Service({
+    'clearAllReports' : IDL.Func([], [], []),
     'deleteReport' : IDL.Func([IDL.Nat], [IDL.Bool], []),
     'getAllMacroSignals' : IDL.Func(
         [],

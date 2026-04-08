@@ -89,6 +89,7 @@ export type TrendDirection = { 'up' : null } |
   { 'down' : null } |
   { 'flat' : null };
 export interface _SERVICE {
+  'clearAllReports' : ActorMethod<[], undefined>,
   'deleteReport' : ActorMethod<[bigint], boolean>,
   'getAllMacroSignals' : ActorMethod<[], Array<MacroSignalWithTimestamp>>,
   'getAllReports' : ActorMethod<[], Array<DailyReport>>,

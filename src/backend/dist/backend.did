@@ -1,0 +1,117 @@
+type TrendDirection = 
+ variant {
+   down;
+   flat;
+   up;
+ };
+type StockIdea = 
+ record {
+   company: text;
+   rating: InvestmentRating;
+   score: nat;
+   targetPrice: float64;
+   ticker: text;
+ };
+type SectorRating = 
+ record {
+   classification: Classification;
+   score: nat;
+   sector: text;
+   trend: TrendDirection;
+ };
+type ScenarioProbabilities = 
+ record {
+   base: nat;
+   bear: nat;
+   bull: nat;
+ };
+type Rating = 
+ variant {
+   negative;
+   neutral;
+   positive;
+ };
+type MacroSignalWithTimestamp = 
+ record {
+   category: MacroCategory;
+   detail: text;
+   impact: text;
+   reportId: nat;
+   timestamp: int;
+ };
+type MacroSignal = 
+ record {
+   category: MacroCategory;
+   detail: text;
+   impact: text;
+ };
+type MacroCategory = 
+ variant {
+   cost;
+   credit;
+   demand;
+   domestic;
+   geo;
+   regulatory;
+   tech;
+ };
+type KeyDataPoint = 
+ record {
+   key: text;
+   value: text;
+ };
+type InvestmentRating = 
+ variant {
+   buy;
+   hold;
+   sell;
+ };
+type DailyReportInput = 
+ record {
+   capThemes: vec CapAllocationTheme;
+   keyDataPoints: vec KeyDataPoint;
+   macroSignals: vec MacroSignal;
+   rawText: text;
+   scenarioProbs: ScenarioProbabilities;
+   sectorRatings: vec SectorRating;
+   stockIdeas: vec StockIdea;
+ };
+type DailyReport = 
+ record {
+   capThemes: vec CapAllocationTheme;
+   id: nat;
+   keyDataPoints: vec KeyDataPoint;
+   macroSignals: vec MacroSignal;
+   rawText: text;
+   scenarioProbs: ScenarioProbabilities;
+   sectorRatings: vec SectorRating;
+   stockIdeas: vec StockIdea;
+   timestamp: int;
+ };
+type Classification = 
+ variant {
+   highRisk;
+   moderate;
+   neutral;
+   strong;
+ };
+type CapAllocationTheme = 
+ record {
+   allocationRating: Rating;
+   durationRating: Rating;
+   earningsRating: Rating;
+   riskRating: Rating;
+   theme: text;
+ };
+service : {
+  clearAllReports: () -> ();
+  deleteReport: (id: nat) -> (bool);
+  getAllMacroSignals: () -> (vec MacroSignalWithTimestamp) query;
+  getAllReports: () -> (vec DailyReport) query;
+  getAllStockIdeas: () -> (vec StockIdea) query;
+  getMostRecentReport: () -> (opt DailyReport) query;
+  getReportById: (id: nat) -> (opt DailyReport) query;
+  getReportsCount: () -> (nat) query;
+  getUniqueSectors: () -> (vec text) query;
+  submitReport: (input: DailyReportInput) -> (nat);
+}

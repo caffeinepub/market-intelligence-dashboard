@@ -1,13 +1,48 @@
 import Int "mo:core/Int";
 import List "mo:core/List";
-import Map "mo:core/Map";
+import Migration "migration";
 import Nat "mo:core/Nat";
 import Order "mo:core/Order";
-import Set "mo:core/Set";
 import Text "mo:core/Text";
 import Time "mo:core/Time";
 
+(with migration = Migration.run)
 actor {
+  type Classification = {
+    #strong;
+    #moderate;
+    #highRisk;
+    #neutral;
+  };
+
+  type TrendDirection = {
+    #up;
+    #down;
+    #flat;
+  };
+
+  type InvestmentRating = {
+    #buy;
+    #hold;
+    #sell;
+  };
+
+  type MacroCategory = {
+    #geo;
+    #domestic;
+    #credit;
+    #cost;
+    #demand;
+    #tech;
+    #regulatory;
+  };
+
+  type Rating = {
+    #positive;
+    #neutral;
+    #negative;
+  };
+
   type SectorRating = {
     sector : Text;
     classification : Classification;
@@ -60,79 +95,12 @@ actor {
     keyDataPoints : [KeyDataPoint];
   };
 
-  type Classification = {
-    #strong;
-    #moderate;
-    #highRisk;
-    #neutral;
-  };
-
-  type TrendDirection = {
-    #up;
-    #down;
-    #flat;
-  };
-
-  type InvestmentRating = {
-    #buy;
-    #hold;
-    #sell;
-  };
-
-  type MacroCategory = {
-    #geo;
-    #domestic;
-    #credit;
-    #cost;
-    #demand;
-    #tech;
-    #regulatory;
-  };
-
-  type Rating = {
-    #positive;
-    #neutral;
-    #negative;
-  };
-
   type MacroSignalWithTimestamp = {
     category : MacroCategory;
     detail : Text;
     impact : Text;
     timestamp : Int;
     reportId : Nat;
-  };
-
-  func compareByTimestamp(a : DailyReport, b : DailyReport) : Order.Order {
-    Int.compare(b.timestamp, a.timestamp);
-  };
-
-  func compareSignalByTimestamp(a : MacroSignalWithTimestamp, b : MacroSignalWithTimestamp) : Order.Order {
-    Int.compare(b.timestamp, a.timestamp);
-  };
-
-  var nextReportId = 1;
-
-  let reports = Map.empty<Nat, DailyReport>();
-
-  public shared ({ caller = _ }) func submitReport(input : DailyReportInput) : async Nat {
-    let reportId = nextReportId;
-    nextReportId += 1;
-
-    let report : DailyReport = {
-      id = reportId;
-      timestamp = Time.now();
-      rawText = input.rawText;
-      sectorRatings = input.sectorRatings;
-      stockIdeas = input.stockIdeas;
-      macroSignals = input.macroSignals;
-      capThemes = input.capThemes;
-      scenarioProbs = input.scenarioProbs;
-      keyDataPoints = input.keyDataPoints;
-    };
-
-    reports.add(reportId, report);
-    reportId;
   };
 
   public type DailyReportInput = {
@@ -145,67 +113,100 @@ actor {
     keyDataPoints : [KeyDataPoint];
   };
 
+  // Simple list storage — flat growable array, no B-tree internals
+  let reports = List.empty<DailyReport>();
+  var nextReportId : Nat = 1;
+
+  public shared ({ caller = _ }) func submitReport(input : DailyReportInput) : async Nat {
+    let reportId = nextReportId;
+    nextReportId += 1;
+    let report : DailyReport = {
+      id = reportId;
+      timestamp = Time.now();
+      rawText = input.rawText;
+      sectorRatings = input.sectorRatings;
+      stockIdeas = input.stockIdeas;
+      macroSignals = input.macroSignals;
+      capThemes = input.capThemes;
+      scenarioProbs = input.scenarioProbs;
+      keyDataPoints = input.keyDataPoints;
+    };
+    reports.add(report);
+    reportId;
+  };
+
   public query ({ caller = _ }) func getAllReports() : async [DailyReport] {
-    reports.values().toArray().sort(compareByTimestamp);
+    reports.toArray().sort(func(a : DailyReport, b : DailyReport) : Order.Order {
+      Int.compare(b.timestamp, a.timestamp);
+    });
   };
 
   public query ({ caller = _ }) func getReportById(id : Nat) : async ?DailyReport {
-    reports.get(id);
+    reports.find(func(r : DailyReport) : Bool { r.id == id });
   };
 
   public query ({ caller = _ }) func getMostRecentReport() : async ?DailyReport {
-    let allReports = reports.values().toArray().sort(compareByTimestamp);
-    if (allReports.size() == 0) {
-      null;
-    } else {
-      ?allReports[0];
-    };
+    let sorted = reports.toArray().sort(func(a : DailyReport, b : DailyReport) : Order.Order {
+      Int.compare(b.timestamp, a.timestamp);
+    });
+    if (sorted.size() == 0) { null } else { ?sorted[0] };
   };
 
   public shared ({ caller = _ }) func deleteReport(id : Nat) : async Bool {
-    if (reports.containsKey(id)) {
-      reports.remove(id);
-      true;
-    } else {
-      false;
-    };
+    let before = reports.size();
+    let kept = reports.filter(func(r : DailyReport) : Bool { r.id != id });
+    reports.clear();
+    reports.append(kept);
+    reports.size() < before;
   };
 
   public query ({ caller = _ }) func getUniqueSectors() : async [Text] {
-    let sectorSet = Set.empty<Text>();
+    var sectors : [Text] = [];
     for (report in reports.values()) {
       for (rating in report.sectorRatings.vals()) {
-        sectorSet.add(rating.sector);
+        let alreadyAdded = sectors.find(func(s : Text) : Bool {
+          Text.equal(s, rating.sector)
+        });
+        if (alreadyAdded == null) {
+          sectors := sectors.concat([rating.sector]);
+        };
       };
     };
-    sectorSet.toArray();
+    sectors;
   };
 
   public query ({ caller = _ }) func getAllStockIdeas() : async [StockIdea] {
-    let ideasList = List.empty<StockIdea>();
+    let ideas = List.empty<StockIdea>();
     for (report in reports.values()) {
       for (idea in report.stockIdeas.vals()) {
-        ideasList.add(idea);
+        ideas.add(idea);
       };
     };
-    ideasList.toArray();
+    ideas.toArray();
   };
 
   public query ({ caller = _ }) func getAllMacroSignals() : async [MacroSignalWithTimestamp] {
-    let signalsList = List.empty<MacroSignalWithTimestamp>();
+    let signals = List.empty<MacroSignalWithTimestamp>();
     for (report in reports.values()) {
       for (signal in report.macroSignals.vals()) {
-        signalsList.add({
+        signals.add({
           signal with
           timestamp = report.timestamp;
           reportId = report.id;
         });
       };
     };
-    signalsList.toArray().sort(compareSignalByTimestamp);
+    signals.toArray().sort(func(a : MacroSignalWithTimestamp, b : MacroSignalWithTimestamp) : Order.Order {
+      Int.compare(b.timestamp, a.timestamp);
+    });
   };
 
   public query ({ caller = _ }) func getReportsCount() : async Nat {
     reports.size();
+  };
+
+  public shared ({ caller = _ }) func clearAllReports() : async () {
+    reports.clear();
+    nextReportId := 0;
   };
 };
